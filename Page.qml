@@ -5,8 +5,8 @@ import "."
 import "Model.js" as Model
 import "format.js" as Format
 
-// How the local model is doing: its context window as one bar, and its figures.
-// Drawn 900 by 640, on which all sizes here are based, and enlarged to the room
+// How the local model is doing, with its context window as one bar, and how the
+// machine under it is. Drawn 900 by 640, on which all sizes here are based, and enlarged to the room
 // it is given.
 Item {
   id: page
@@ -18,6 +18,7 @@ Item {
     if (counted === on) return
     counted = on
     Server.viewers += on ? 1 : -1
+    Machine.viewers += on ? 1 : -1
   }
   onLiveChanged: count(live)
   Component.onCompleted: count(live)
@@ -27,8 +28,13 @@ Item {
   readonly property color cachedColor: "#6f5bc4"
   readonly property color inputColor: "#b9a6ff"
   readonly property color outputColor: "#2ee6c0"
+  readonly property color cpuColor: "#00ff00"
+  readonly property color gpuColor: "#ffaa00"
+  readonly property color memoryColor: "#3daee9"
   readonly property int gap: 8
   readonly property real rowHeight: (board.height - gap * 5) / 4
+  readonly property real cell: (board.width - gap * 3) / 6
+  readonly property int glide: live ? Machine.config.interval : 0
 
   readonly property var strings: Server.strings
   readonly property var reading: Server.reading
@@ -47,6 +53,30 @@ Item {
     radius: Style.cornerRadius
     border.width: 1
     border.color: Util.alpha(page.foreground, 0.3)
+  }
+
+  // Dials side by side, each saying of what it is.
+  component Dials: Box {
+    id: dials
+    property var keys: []
+    property color ringColor
+    width: page.cell * keys.length
+    height: page.rowHeight
+
+    Repeater {
+      model: dials.keys
+      Dial {
+        required property string modelData
+        required property int index
+        x: page.cell * index
+        y: 8
+        width: page.cell
+        size: Math.min(width - 16, page.rowHeight - 40)
+        key: modelData
+        glide: page.glide
+        ringColor: dials.ringColor
+      }
+    }
   }
 
   component Words: Text {
@@ -185,6 +215,60 @@ Item {
         Figure { label: "read"; kind: "speed"; current: page.reading.readSpeed; max: page.reading.readBest }
         Figure { label: "write"; kind: "speed"; current: page.reading.writeSpeed; max: page.reading.writeBest }
         Figure { visible: page.drafts; label: "drafts"; current: page.reading.accepted; max: page.reading.offered }
+      }
+    }
+
+    Dials {
+      x: page.gap
+      y: page.gap * 3 + page.rowHeight * 2
+      keys: ["gpu.usage", "gpu.temp", "gpu.memory", "gpu.power"]
+      ringColor: page.gpuColor
+    }
+    Dials {
+      x: page.gap * 2 + page.cell * 4
+      y: page.gap * 3 + page.rowHeight * 2
+      keys: ["cpu.usage", "cpu.temp"]
+      ringColor: page.cpuColor
+    }
+    Dials {
+      x: page.gap
+      y: page.gap * 4 + page.rowHeight * 3
+      keys: ["memory.usage", "memory.swap", "memory.temp1", "memory.temp2"]
+      ringColor: page.memoryColor
+    }
+
+    // One bar for each processor thread.
+    Box {
+      id: cores
+      readonly property var values: Array.isArray(Machine.readings["cpu.cores"]) ? Machine.readings["cpu.cores"] : []
+      x: page.gap * 2 + page.cell * 4
+      y: page.gap * 4 + page.rowHeight * 3
+      width: page.cell * 2
+      height: page.rowHeight
+
+      Row {
+        id: threads
+        anchors { fill: parent; margins: 9 }
+        spacing: 4
+
+        Repeater {
+          model: cores.values.length
+
+          Rectangle {
+            id: thread
+            required property int index
+            property real share: Math.max(0, Math.min(1, (Number(cores.values[index]) || 0) / 100))
+            Behavior on share { enabled: page.glide > 0; NumberAnimation { duration: Style.duration(page.glide) } }
+            width: (threads.width - threads.spacing * (cores.values.length - 1)) / cores.values.length
+            height: threads.height
+            color: Util.alpha(page.foreground, 0.14)
+            Rectangle {
+              anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+              height: parent.height * thread.share
+              color: page.cpuColor
+            }
+          }
+        }
       }
     }
   }

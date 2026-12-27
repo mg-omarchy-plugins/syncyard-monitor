@@ -24,5 +24,15 @@
   "figure.read": "Read tok/s",
   "figure.write": "Write tok/s",
   "figure.drafts": "Drafts",
-  "figure.of": "/ %1"
+  "figure.of": "/ %1",
+  "gauge.cpu.usage": "CPU load",
+  "gauge.cpu.temp": "CPU temp",
+  "gauge.gpu.usage": "GPU load",
+  "gauge.gpu.temp": "GPU temp",
+  "gauge.gpu.memory": "GPU memory",
+  "gauge.gpu.power": "GPU power",
+  "gauge.memory.usage": "Memory",
+  "gauge.memory.swap": "Swap",
+  "gauge.memory.temp1": "RAM 1 temp",
+  "gauge.memory.temp2": "RAM 2 temp"
 }

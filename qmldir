@@ -1,2 +1,4 @@
 singleton Server 1.0 Server.qml
+singleton Machine 1.0 Machine.qml
+Dial 1.0 Dial.qml
 Page 1.0 Page.qml
