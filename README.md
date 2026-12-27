@@ -44,7 +44,7 @@ Each is current / max. A dash means unknown.
 
 ## Settings
 
-The page looks for a server on ports 9931 and 9932, which are Syncyard's. For others, create `~/.config/omarchy/syncyard-monitor.json`; it applies when you save it. The first port with a server that is ready is shown.
+The page looks for a server on ports 9931 and 9932, which are Syncyard's. For others, create `~/.config/omarchy/syncyard-monitor.json`; it applies when you save it. The first port with a server that is ready is shown, and stays until that server stops or the page comes back.
 
 ```json
 { "ports": [8080, 9931, 9932] }
@@ -53,6 +53,7 @@ The page looks for a server on ports 9931 and 9932, which are Syncyard's. For ot
 ## Good to know
 
 - Only this PC is asked, two to four times a second, and only while the page is on the screen. Nothing runs while another page shows.
+- If something else is on a named port and redirects to another address, that address is asked once, because QML follows redirects by itself. The port is then left alone until the settings change or the shell restarts.
 - So an answer that llama.cpp gives meanwhile is not timed. Its context still shows, in grey. Basalt remembers finished answers itself.
 - A server that needs an API key, or a `llama-server` started with `--no-slots`, shows as "Server does not share its status".
 - The dials are those of [System gauges](https://github.com/mg-omarchy-plugins/system-gauges), which is not needed for them. Each of the two reads the sensors by itself, while its page shows.
@@ -67,7 +68,7 @@ python3 tests/test_sampler.py
 omarchy plugin validate .
 ```
 
-To look at one state of the page without a model, name a free port in the settings and start a server that always says the same:
+The tests run the code in `Server.qml` on a made-up clock and network. To look at one state of the page without a model, name a free port in the settings and start a server that always says the same:
 
 ```bash
 python3 tests/fake.py 18431 tests/replies/basalt-writing

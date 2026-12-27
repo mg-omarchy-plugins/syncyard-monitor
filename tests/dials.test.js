@@ -1,5 +1,5 @@
 const test = require("node:test")
-const assert = require("node:assert")
+const assert = require("node:assert/strict")
 const Dials = require("../Dials.js")
 
 const usage = { id: "cpu.usage", group: "cpu", kind: "percent", min: 0, max: 100 }

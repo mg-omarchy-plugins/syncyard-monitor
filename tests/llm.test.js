@@ -1,5 +1,5 @@
 const test = require("node:test")
-const assert = require("node:assert")
+const assert = require("node:assert/strict")
 const { start, step, modelName } = require("../llm.js")
 
 // A slot as llama.cpp b13112 reports it; numbers below were recorded from a real run.

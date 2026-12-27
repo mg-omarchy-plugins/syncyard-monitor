@@ -1,5 +1,5 @@
 const test = require("node:test")
-const assert = require("node:assert")
+const assert = require("node:assert/strict")
 const { start, step } = require("../basalt.js")
 
 // Replies as Basalt 0.7.3 gives them, cut down to what is used; numbers recorded from a real run.

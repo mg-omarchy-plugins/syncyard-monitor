@@ -69,11 +69,16 @@ function bar(reading) {
   }
 }
 
-// What was known of a llama.cpp server, once the page is back. The time away must
-// not count into the speed of a read that was going on.
-function resumed(reading, now) {
-  if (reading.status !== "reading") return reading
-  return Object.assign({}, reading, { began: now, readFrom: count(reading.input) - count(reading.cached) })
+// What was known of a llama.cpp server, made ready for its first answer after the
+// page was away. A read that still goes on is timed over the whole of it. One that
+// ended meanwhile can't be, nor can an answer that is over be followed any more.
+function resumed(reading, slots) {
+  if (reading.status !== "reading" || !Array.isArray(slots)) return reading
+  const slot = slots.find(slot => slot && slot.id === reading.slot && slot.id_task === reading.task)
+  if (!slot) return reading
+  if (!slot.is_processing) return Object.assign({}, reading, { task: null })
+  const written = slot.next_token && slot.next_token[0] ? slot.next_token[0].n_decoded : 0
+  return written > 0 ? Object.assign({}, reading, { readFrom: Infinity }) : reading
 }
 
 if (typeof module !== "undefined") module.exports = { parse, cleanName, status, bar, resumed }

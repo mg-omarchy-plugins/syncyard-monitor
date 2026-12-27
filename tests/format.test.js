@@ -1,5 +1,5 @@
 const test = require("node:test")
-const assert = require("node:assert")
+const assert = require("node:assert/strict")
 const { format } = require("../format.js")
 
 const shown = (kind, v) => { const f = format(kind, v); return f.number + "|" + f.unit }

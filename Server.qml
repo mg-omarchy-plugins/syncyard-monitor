@@ -43,43 +43,69 @@ Scope {
     onFileChanged: reload()
     onLoaded: {
       var parsed = Model.parse(text())
-      if (!parsed) console.warn("mg.syncyard-monitor: " + path + " is not valid, so it is not used")
-      else if (JSON.stringify(parsed.ports) !== JSON.stringify(root.ports)) root.ports = parsed.ports
+      if (parsed) root.usePorts(parsed.ports)
+      else console.warn("mg.syncyard-monitor: " + path + " is not valid, so it is not used")
     }
+    onLoadFailed: function(error) { if (error === FileViewError.FileNotFound) root.usePorts(Model.parse("").ports) }
+  }
+  function usePorts(wanted) {
+    if (JSON.stringify(wanted) !== JSON.stringify(ports)) ports = wanted
   }
   onPortsChanged: {
+    strayed = []
     if (port > 0 && !ports.includes(port)) follow(0, false)
     if (viewers > 0) probe(true)
   }
 
   // ---- asking
 
+  // Ports that sent us elsewhere. QML follows a redirect by itself, and nothing
+  // but this PC is to be asked, so they are left alone from then on.
+  property var strayed: []
+
   // Nothing but a GET to this PC. A page that isn't JSON is null.
   function get(at, path, done) {
+    if (strayed.includes(at)) {
+      const none = { abort: () => {} }
+      Qt.callLater(() => done(0, null))
+      return none
+    }
+    const url = "http://127.0.0.1:" + at + path
     const request = new XMLHttpRequest()
     request.onreadystatechange = () => {
       if (request.readyState !== XMLHttpRequest.DONE) return
+      const from = String(request.responseURL || "")
+      if (from && from !== url) {
+        if (!strayed.includes(at)) strayed = strayed.concat([at])
+        console.warn("mg.syncyard-monitor: port " + at + " redirects, so it is not asked again")
+        done(0, null)
+        return
+      }
       let reply = null
       try { reply = JSON.parse(request.responseText) } catch (error) { /* the caller goes by the code */ }
       done(request.status, reply)
     }
-    request.open("GET", "http://127.0.0.1:" + at + path)
+    request.open("GET", url)
     request.send()
     return request
   }
 
-  // Coming back: what is there may be another server, or another model.
+  // Gone, nothing stays open. Back, there may be another server or another model.
   onViewersChanged: {
     const back = viewers > 0 && !seen
     seen = viewers > 0
-    if (!back) return
-    if (!basalt) {
-      reading = Model.resumed(reading, now())
-      if (up) fetchName()
+    if (!seen) {
+      const open = [looking, pending, naming]
+      looking = pending = naming = null
+      open.forEach(request => { if (request) request.abort() })
     }
+    if (!back) return
+    resuming = true
+    if (!basalt && up) fetchName()
     probe(true)
   }
   property bool seen: false
+  property bool resuming: false  // no answer yet since the page is back
 
   // ---- looking for a server
 
@@ -132,10 +158,10 @@ Scope {
 
   function follow(at, isBasalt) {
     if (at === port && isBasalt === basalt) return
-    // An answer still under way is the other server's.
-    const old = pending
-    pending = null
-    if (old) old.abort()
+    // Answers still under way are the other server's.
+    const open = [pending, naming]
+    pending = naming = null
+    open.forEach(request => { if (request) request.abort() })
     propsName = ""
     port = at
     reading = isBasalt ? Basalt.start() : Llm.start()
@@ -162,6 +188,11 @@ Scope {
     }
     const late = pending && now() - asked >= patience
     if (late || reading.status === "off" || reading.status === "hidden") probe(false)
+    if (naming && now() - named >= patience) {
+      const nameless = naming
+      naming = null
+      nameless.abort()
+    }
     if (port === 0 || pending && !late) return
     if (late) {
       const stuck = pending
@@ -186,7 +217,9 @@ Scope {
 
   function takeLlm(reply) {
     slots = reply
-    reading = Llm.step(reading, reply, now())
+    const from = resuming ? Model.resumed(reading, reply.slots) : reading
+    resuming = false
+    reading = Llm.step(from, reply, now())
   }
   function takeBasalt(reply) {
     // Another model starts over, also when the change was not seen.
@@ -204,15 +237,24 @@ Scope {
     fetchName()
     probe(true)
   }
+  property var naming: null
+  property real named: 0
+
   function fetchName() {
-    const at = port
-    get(at, "/props", (code, reply) => {
-      if (at !== port || basalt) return
+    const old = naming
+    naming = null
+    if (old) old.abort()
+    const request = get(port, "/props", (code, reply) => {
+      if (naming !== request) return
+      naming = null
+      if (basalt) return
       const name = code === 200 && reply ? String(Llm.modelName(reply)) : ""
       // The figures belong to the model that was there before.
       if (propsName && name !== propsName && slots) reading = Llm.step(Llm.start(), slots, now())
       propsName = name
     })
+    naming = request
+    named = now()
   }
 
   Timer {
