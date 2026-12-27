@@ -1,0 +1,17 @@
+{
+  "engine": {
+    "model": "example-35b-moe"
+  },
+  "requests": [],
+  "best": {},
+  "swap": null,
+  "live": {
+    "state": "loading",
+    "load": {
+      "percent": 41.7
+    },
+    "queued": 0,
+    "phase": null,
+    "prefill_tok_s_mean": null
+  }
+}

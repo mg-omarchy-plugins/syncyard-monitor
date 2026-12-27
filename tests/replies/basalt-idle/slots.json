@@ -1,0 +1,18 @@
+[
+  {
+    "id": 0,
+    "n_ctx": 262144,
+    "is_processing": false,
+    "state": "idle",
+    "tok_s": 0,
+    "generated": 0,
+    "max_tokens": null,
+    "prompt_tokens": 0,
+    "prefill_done": 0,
+    "reused": null,
+    "ctx_used": 2425,
+    "drafts_offered": 2336,
+    "drafts_accepted": 1741,
+    "started": null
+  }
+]

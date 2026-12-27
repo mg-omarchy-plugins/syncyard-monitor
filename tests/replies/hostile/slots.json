@@ -1,0 +1,18 @@
+[
+  {
+    "id": 0,
+    "n_ctx": 0,
+    "is_processing": true,
+    "state": "decoding",
+    "tok_s": 1000000000000,
+    "generated": 7000000000,
+    "max_tokens": 1200,
+    "prompt_tokens": 9000000000,
+    "prefill_done": 9000000000,
+    "reused": 8000000000,
+    "ctx_used": 9000000000000,
+    "drafts_offered": null,
+    "drafts_accepted": null,
+    "started": 967.1
+  }
+]

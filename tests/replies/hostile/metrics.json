@@ -1,0 +1,34 @@
+{
+  "engine": {
+    "model": "<img src=\"http://example.invalid/x\"><b>bold</b>\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "requests": [
+    {
+      "slot": 0,
+      "time": 394.5,
+      "prompt_tokens": 57,
+      "reused": 0,
+      "output_tokens": 2369,
+      "prompt_ms": 370.4,
+      "decode_tok_s": 307,
+      "drafts_offered": 2336,
+      "drafts_accepted": 1741
+    }
+  ],
+  "best": {
+    "prefill": {
+      "tok_s": 7182
+    },
+    "decode": {
+      "tok_s": 307
+    }
+  },
+  "swap": null,
+  "live": {
+    "state": "generating",
+    "load": null,
+    "queued": -4,
+    "phase": "<b>x</b>",
+    "prefill_tok_s_mean": null
+  }
+}

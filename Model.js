@@ -69,4 +69,11 @@ function bar(reading) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { parse, cleanName, status, bar }
+// What was known of a llama.cpp server, once the page is back. The time away must
+// not count into the speed of a read that was going on.
+function resumed(reading, now) {
+  if (reading.status !== "reading") return reading
+  return Object.assign({}, reading, { began: now, readFrom: count(reading.input) - count(reading.cached) })
+}
+
+if (typeof module !== "undefined") module.exports = { parse, cleanName, status, bar, resumed }

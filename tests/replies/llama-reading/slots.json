@@ -1,0 +1,19 @@
+[
+  {
+    "id": 0,
+    "n_ctx": 65536,
+    "is_processing": true,
+    "id_task": 7,
+    "n_prompt_tokens": 21400,
+    "n_prompt_tokens_processed": 12000,
+    "n_prompt_tokens_cache": 6170,
+    "next_token": [
+      {
+        "n_decoded": 0
+      }
+    ],
+    "params": {
+      "n_predict": -1
+    }
+  }
+]

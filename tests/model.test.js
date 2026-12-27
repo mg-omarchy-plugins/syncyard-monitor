@@ -68,3 +68,12 @@ test("the bar never leaves its box", () => {
   assert.equal(full.cached + full.input + full.unread + full.output + full.other, 1)
   assert.equal(Model.bar({ contextMax: 100, context: 10, input: "x", cached: NaN, output: Infinity }).cached, 0)
 })
+
+test("a read is timed anew after the page was away", () => {
+  const reading = { status: "reading", began: 10, readFrom: 0, input: 6000, cached: 2000, readBest: 900 }
+  assert.deepEqual(Model.resumed(reading, 70), { status: "reading", began: 70, readFrom: 4000, input: 6000, cached: 2000, readBest: 900 })
+  assert.equal(reading.began, 10)
+  const writing = { status: "writing", began: 10, readFrom: 0, input: 6000, cached: 2000 }
+  assert.deepEqual(Model.resumed(writing, 70), writing)
+  assert.deepEqual(Model.resumed({ status: "off" }, 70), { status: "off" })
+})

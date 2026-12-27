@@ -1,19 +1,46 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "."
+import "Model.js" as Model
+import "format.js" as Format
 
-// How the local model is doing, and the machine under it. Drawn 900 by 640, on
-// which all sizes here are based, and enlarged to the room it is given.
+// How the local model is doing: its context window as one bar, and its figures.
+// Drawn 900 by 640, on which all sizes here are based, and enlarged to the room
+// it is given.
 Item {
   id: page
 
   // Whether anyone can see it. Nothing runs while not.
   property bool live: true
+  property bool counted: false
+  function count(on) {
+    if (counted === on) return
+    counted = on
+    Server.viewers += on ? 1 : -1
+  }
+  onLiveChanged: count(live)
+  Component.onCompleted: count(live)
+  Component.onDestruction: count(false)
 
   readonly property color foreground: Commons.Color.popups.text
+  readonly property color cachedColor: "#6f5bc4"
+  readonly property color inputColor: "#b9a6ff"
+  readonly property color outputColor: "#2ee6c0"
   readonly property int gap: 8
+  readonly property real rowHeight: (board.height - gap * 5) / 4
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  readonly property var strings: Server.strings
+  readonly property var reading: Server.reading
+  readonly property var said: Model.status(reading)
+  readonly property string statusText: {
+    var words = strings.t(said.key)
+    if (said.percent !== null) words = words.arg(said.percent)
+    return said.waiting > 0 ? strings.t("status.waiting").arg(words).arg(said.waiting) : words
+  }
+  readonly property bool sized: typeof reading.contextMax === "number" && reading.contextMax > 0
+  // Tokens guessed ahead, and how many were right: only when the server counts them.
+  readonly property bool drafts: typeof reading.offered === "number"
 
   component Box: Rectangle {
     color: "transparent"
@@ -29,6 +56,47 @@ Item {
     font.pixelSize: 18
   }
 
+  // A coloured square and what it stands for in the context bar.
+  component Key: Row {
+    id: key
+    property color paint
+    property string text
+    spacing: 7
+    Rectangle { width: 14; height: 14; color: key.paint; anchors.verticalCenter: parent.verticalCenter }
+    Words { text: key.text }
+  }
+
+  // One "current / max" pair.
+  component Figure: Item {
+    id: figure
+    property string label
+    property string kind: "tokens"
+    property var current
+    property var max
+
+    width: parent.width / (page.drafts ? 7 : 6)
+    height: parent.height
+
+    Column {
+      anchors.centerIn: parent
+      Words { anchors.horizontalCenter: parent.horizontalCenter; text: page.strings.t("figure." + figure.label) }
+      Words {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(implicitWidth, figure.width - 8)
+        elide: Text.ElideRight
+        text: Format.format(figure.kind, figure.current).number
+        font { pixelSize: page.drafts ? 34 : 38; bold: true }
+      }
+      Words {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(implicitWidth, figure.width - 8)
+        elide: Text.ElideRight
+        text: page.strings.t("figure.of").arg(Format.format(figure.kind, figure.max).number)
+        font.pixelSize: 20
+      }
+    }
+  }
+
   Item {
     id: board
     scale: Math.min(page.height / 640, page.width / 900) || 1
@@ -36,16 +104,87 @@ Item {
     width: page.width / scale
     height: page.height / scale
 
+    // The model, what it is doing, and its context window.
     Box {
       x: page.gap
       y: page.gap
       width: board.width - page.gap * 2
-      height: (board.height - page.gap * 5) / 4
+      height: page.rowHeight
 
       Words {
-        anchors.centerIn: parent
-        text: strings.t("status.off")
+        id: status
+        visible: Server.up
+        anchors { right: parent.right; top: parent.top; rightMargin: 14; topMargin: 10 }
+        text: page.statusText
+        color: page.reading.status === "reading" ? page.inputColor : page.reading.status === "writing" ? page.outputColor : page.foreground
         font { pixelSize: 24; bold: true }
+      }
+      // Without a server the status takes the name's place.
+      Words {
+        anchors { left: parent.left; right: Server.up ? status.left : parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: 10 }
+        text: Server.up ? Server.model : page.statusText
+        elide: Text.ElideMiddle
+        font { pixelSize: 24; bold: true }
+      }
+
+      Rectangle {
+        id: bar
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 14; verticalCenterOffset: 2 }
+        height: 30
+        color: Util.alpha(page.foreground, 0.14)
+        clip: true
+
+        readonly property var shares: Model.bar(page.reading)
+
+        Row {
+          Repeater {
+            model: [
+              { part: "cached", paint: page.cachedColor },
+              { part: "input", paint: page.inputColor },
+              { part: "unread", paint: Util.alpha(page.inputColor, 0.35) },
+              { part: "output", paint: page.outputColor },
+              { part: "other", paint: Util.alpha(page.foreground, 0.4) }
+            ]
+            Rectangle {
+              required property var modelData
+              width: bar.width * bar.shares[modelData.part]
+              height: bar.height
+              color: modelData.paint
+              Behavior on width { NumberAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
+            }
+          }
+        }
+      }
+
+      Row {
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 }
+        spacing: 24
+        Key { paint: page.cachedColor; text: page.strings.t("key.cached") }
+        Key { paint: page.inputColor; text: page.strings.t("key.input") }
+        Key { paint: page.outputColor; text: page.strings.t("key.output") }
+      }
+      Words {
+        visible: page.sized
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 14; bottomMargin: 10 }
+        text: page.strings.t("free").arg(Format.format("tokens", Math.max(0, page.reading.contextMax - (page.reading.context || 0))).number)
+      }
+    }
+
+    Box {
+      x: page.gap
+      y: page.gap * 2 + page.rowHeight
+      width: board.width - page.gap * 2
+      height: page.rowHeight
+
+      Row {
+        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+        Figure { label: "context"; current: page.reading.context; max: page.reading.contextMax }
+        Figure { label: "input"; current: page.reading.input; max: page.reading.contextMax }
+        Figure { label: "output"; current: page.reading.output; max: page.reading.outputMax }
+        Figure { label: "cached"; current: page.reading.cached; max: page.reading.input }
+        Figure { label: "read"; kind: "speed"; current: page.reading.readSpeed; max: page.reading.readBest }
+        Figure { label: "write"; kind: "speed"; current: page.reading.writeSpeed; max: page.reading.writeBest }
+        Figure { visible: page.drafts; label: "drafts"; current: page.reading.accepted; max: page.reading.offered }
       }
     }
   }
