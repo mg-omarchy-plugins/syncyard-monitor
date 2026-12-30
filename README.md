@@ -1,5 +1,7 @@
 # Syncyard monitor
 
+[![Version](https://img.shields.io/github/v/release/mg-omarchy-plugins/syncyard-monitor?label=version)](https://github.com/mg-omarchy-plugins/syncyard-monitor/releases)
+
 A page for [Systems monitor](https://github.com/mg-omarchy-plugins/systems-monitor), an [Omarchy](https://omarchy.org) shell plugin that sets one screen aside for full-screen pages. This one shows the local model that is running, and the machine under it.
 
 - How full the context window is, as one bar: what was cached, what is new, what is still to be read, and the answer.
@@ -73,6 +75,10 @@ The tests run the code in `Server.qml` on a made-up clock and network. To look a
 ```bash
 python3 tests/fake.py 18431 tests/replies/basalt-writing
 ```
+
+## Versions
+
+The [releases page](https://github.com/mg-omarchy-plugins/syncyard-monitor/releases) says what changed in each version. The middle number goes up for new features, the last one for fixes. `omarchy plugin update mg.syncyard-monitor` brings the newest.
 
 ## License
 
