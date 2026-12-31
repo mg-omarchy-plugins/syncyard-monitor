@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mg.syncyard-monitor",
   "name": "Syncyard monitor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "mg",
   "description": "A page for Systems monitor: the local model that is running, and the machine under it",
   "kinds": [
