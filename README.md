@@ -28,7 +28,7 @@ omarchy-shell mg.systems-monitor show mg.syncyard-monitor
 
 ## The figures
 
-Each is current / max. A dash means unknown.
+Each is current / max. A dash means unknown, or that it does not apply.
 
 | | current | max |
 |---|---|---|
@@ -40,7 +40,7 @@ Each is current / max. A dash means unknown.
 | Drafts | tokens guessed ahead that were right | all that were guessed |
 
 - When an answer ends, its numbers stay until the next one.
-- **Drafts** is there only when the server counts them, which Basalt does.
+- **Drafts** is a dash until the server counts them, which Basalt does and llama.cpp does not.
 - With llama.cpp the speeds are timed from one look to the next, so a prompt that is read in under half a second has none. The fastest speeds start over with another model.
 - With Basalt the fastest speeds are its own records.
 

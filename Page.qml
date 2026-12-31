@@ -45,8 +45,6 @@ Item {
     return said.waiting > 0 ? strings.t("status.waiting").arg(words).arg(said.waiting) : words
   }
   readonly property bool sized: typeof reading.contextMax === "number" && reading.contextMax > 0
-  // Tokens guessed ahead, and how many were right: only when the server counts them.
-  readonly property bool drafts: typeof reading.offered === "number"
 
   component Box: Rectangle {
     color: "transparent"
@@ -96,7 +94,8 @@ Item {
     Words { text: key.text }
   }
 
-  // One "current / max" pair.
+  // One "current / max" pair. All seven are always there, so nothing moves when
+  // a number comes or goes; one that does not apply is a dash.
   component Figure: Item {
     id: figure
     property string label
@@ -104,7 +103,7 @@ Item {
     property var current
     property var max
 
-    width: parent.width / (page.drafts ? 7 : 6)
+    width: parent.width / 7
     height: parent.height
 
     Column {
@@ -115,7 +114,7 @@ Item {
         width: Math.min(implicitWidth, figure.width - 8)
         elide: Text.ElideRight
         text: Format.format(figure.kind, figure.current).number
-        font { pixelSize: page.drafts ? 34 : 38; bold: true }
+        font { pixelSize: 34; bold: true }
       }
       Words {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -214,7 +213,7 @@ Item {
         Figure { label: "cached"; current: page.reading.cached; max: page.reading.input }
         Figure { label: "read"; kind: "speed"; current: page.reading.readSpeed; max: page.reading.readBest }
         Figure { label: "write"; kind: "speed"; current: page.reading.writeSpeed; max: page.reading.writeBest }
-        Figure { visible: page.drafts; label: "drafts"; current: page.reading.accepted; max: page.reading.offered }
+        Figure { label: "drafts"; current: page.reading.accepted; max: page.reading.offered }
       }
     }
 
